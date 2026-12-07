@@ -115,7 +115,11 @@ server client, log forwarding, the error overlay: `dev.rs`). The host turns on `
   (it clips or is masked, or has no children), else only its children, each culled the same way, so a long list in a box that does
   not clip draws only its rows in sight. Transforms are CSS-like 4x4 matrices
   (`geom.rs`); affine ones are Direct2D's 3x2 world transform, projective ones (perspective) draw the subtree into an
-  offscreen bitmap mapped with `DrawBitmap`'s perspective transform. Units are points: the device context's DPI is
+  offscreen bitmap mapped with `DrawBitmap`'s perspective transform. While a dense subtree undergoes a pure 2D
+  translation (`render/motion_cache.rs`), its interior is cached in a transient `ID2D1Bitmap1` (`D2D1_ALPHA_MODE_IGNORE`
+  over an opaque ground so ClearType and fractional HiDPI alignment stay exact) and blitted with `DrawBitmap` until the
+  motion settles, a 2-miss child-animation guard bypasses it, or the window hides/trims, keeping idle VRAM at zero.
+  Units are points: the device context's DPI is
   the window's (the process is per-monitor DPI aware, v2).
 - **One hop per commit.** The engine runs on its own thread (`nsh_engine::Engine`); its sink queues each commit and
   posts one `WM_NSH_WAKE` to the window, and the main thread applies every queued batch in order (`surface.rs`,
